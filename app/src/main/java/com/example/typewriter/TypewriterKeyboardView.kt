@@ -2,7 +2,6 @@ package com.example.typewriter
 
 import android.animation.ValueAnimator
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -27,24 +26,6 @@ class TypewriterKeyboardView(context: Context) : View(context) {
 
     class Key(val kind: Kind, val label: String, val value: String, val row: Int, val x: Float, val w: Float)
 
-    private class Palette(
-        val bg: Int, val paper: Int, val ink: Int, val muted: Int, val face: Int, val hi: Int,
-        val rim: Int, val edge: Int, val drop: Int, val accent: Int, val carriage: Int,
-        val rail: Int, val ledOff: Int
-    )
-
-    private val light = Palette(
-        bg = 0xFFE6E5E9.toInt(), paper = 0xFFF7F6F3.toInt(), ink = 0xFF26262B.toInt(), muted = 0xFF8C8B95.toInt(),
-        face = 0xFFFBFAFC.toInt(), hi = 0xFFFFFFFF.toInt(), rim = 0xFFC4C1D1.toInt(), edge = 0xFFA6A2B8.toInt(),
-        drop = 0x40282346, accent = 0xFFD8352F.toInt(), carriage = 0xFFF4F3F6.toInt(),
-        rail = 0xFF2C3140.toInt(), ledOff = 0xFFB9B6C4.toInt()
-    )
-    private val dark = Palette(
-        bg = 0xFF0F1117.toInt(), paper = 0xFF1A1D25.toInt(), ink = 0xFFECE7DA.toInt(), muted = 0xFF787B88.toInt(),
-        face = 0xFF1A1C23.toInt(), hi = 0xFF2C2F3A.toInt(), rim = 0xFF4B4F5E.toInt(), edge = 0xFF70758A.toInt(),
-        drop = 0xA6000000.toInt(), accent = 0xFFD8352F.toInt(), carriage = 0xFFE9E8EC.toInt(),
-        rail = 0xFF3D4355.toInt(), ledOff = 0xFF4C5060.toInt()
-    )
     private val ledColors = intArrayOf(0xFF34C765.toInt(), 0xFFF5A524.toInt(), 0xFFE5484D.toInt())
 
     /** kind, value of the pressed key */
@@ -58,6 +39,11 @@ class TypewriterKeyboardView(context: Context) : View(context) {
         set(v) { field = v; rebuild() }
     /** Hide typed text (password fields). */
     var masked = false
+
+    var theme: KeyTheme = Themes.IVORY
+        set(v) { field = v; invalidate() }
+    /** false for theme previews: draws only, ignores touch. */
+    var interactive = true
 
     private var keys: List<Key> = emptyList()
     private val pressed = HashMap<Int, Key>()
@@ -187,19 +173,14 @@ class TypewriterKeyboardView(context: Context) : View(context) {
 
     // ---------------------------------------------------------------- drawing
 
-    private fun pal(): Palette {
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        return if (night) dark else light
-    }
-
     override fun onDraw(c: Canvas) {
-        val p = pal()
+        val p = theme
         c.drawColor(p.bg)
         drawPaper(c, p)
         drawKeys(c, p)
     }
 
-    private fun drawPaper(c: Canvas, p: Palette) {
+    private fun drawPaper(c: Canvas, p: KeyTheme) {
         val stripH = stripUnits * u
         // sheet
         fill.style = Paint.Style.FILL
@@ -266,7 +247,7 @@ class TypewriterKeyboardView(context: Context) : View(context) {
         out.set(k.x * u, top, (k.x + k.w) * u, top + pitch)
     }
 
-    private fun drawKeys(c: Canvas, p: Palette) {
+    private fun drawKeys(c: Canvas, p: KeyTheme) {
         val pressedKeys = pressed.values
         val r = u * 0.43f
         val m = u * 0.07f
@@ -297,7 +278,7 @@ class TypewriterKeyboardView(context: Context) : View(context) {
             val isOn = k.kind == Kind.SHIFT && shift
             fill.color = when {
                 k.kind == Kind.DEL -> p.accent
-                isOn -> p.ink
+                isOn -> p.keyInk
                 else -> p.face
             }
             rect.set(left, cy - rr, right, cy + rr)
@@ -321,8 +302,8 @@ class TypewriterKeyboardView(context: Context) : View(context) {
                 text.textSize = u * (if (small) 0.3f else if (k.kind == Kind.CHAR) 0.5f else 0.46f)
                 text.color = when {
                     k.kind == Kind.DEL -> Color.WHITE
-                    isOn -> p.paper
-                    else -> p.ink
+                    isOn -> p.face
+                    else -> p.keyInk
                 }
                 val fm = text.fontMetrics
                 c.drawText(k.label, (left + right) / 2, cy - (fm.ascent + fm.descent) / 2, text)
@@ -354,6 +335,7 @@ class TypewriterKeyboardView(context: Context) : View(context) {
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (!interactive) return false
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val i = e.actionIndex

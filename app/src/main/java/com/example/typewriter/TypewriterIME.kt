@@ -36,6 +36,7 @@ class TypewriterIME : InputMethodService() {
     override fun onCreateInputView(): View {
         kv = TypewriterKeyboardView(this)
         kv.bangla = prefs.getString("lang", "bn") == "bn"
+        kv.theme = Themes.current(prefs)
         kv.onAction = { kind, value -> handle(kind, value) }
         return kv
     }
@@ -63,6 +64,7 @@ class TypewriterIME : InputMethodService() {
         kv.symbols = numeric
         kv.shift = false
         kv.bangla = prefs.getString("lang", "bn") == "bn"
+        kv.theme = Themes.current(prefs)
         refreshPaper()
     }
 

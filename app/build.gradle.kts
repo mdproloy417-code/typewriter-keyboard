@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val licenseSecret: String = (project.findProperty("LICENSE_SECRET") as String?) ?: System.getenv("LICENSE_SECRET") ?: ""
+
 android {
     namespace = "com.example.typewriter"
     compileSdk = 34
@@ -12,7 +14,12 @@ android {
         minSdk = 24
         targetSdk = 34
         versionCode = 1
-        versionName = "0.1"
+        versionName = "0.2"
+        buildConfigField("String", "LICENSE_SECRET", "\"$licenseSecret\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
