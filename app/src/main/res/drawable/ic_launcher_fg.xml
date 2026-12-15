@@ -2,17 +2,26 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- warm glow behind the key -->
-    <path android:fillColor="#33FFC96B" android:pathData="M54,62m-33,0a33,33 0,1 1,66 0a33,33 0,1 1,-66 0" />
-    <!-- cone of light -->
-    <path android:fillColor="#59FFD98A" android:pathData="M49,40L33,19L75,19L59,40Z" />
-    <path android:fillColor="#66FFE6B0" android:pathData="M51,40L43,22L65,22L57,40Z" />
-    <!-- keycap -->
-    <path android:fillColor="#8E8BA3" android:pathData="M54,62m-23,0a23,23 0,1 1,46 0a23,23 0,1 1,-46 0" />
-    <path android:fillColor="#F4F3F6" android:pathData="M54,62m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0" />
-    <path android:fillColor="#FFFFFF" android:pathData="M54,60m-16,0a16,14.5 0,1 1,32 0a16,14.5 0,1 1,-32 0" />
-    <!-- T -->
-    <path android:fillColor="#26262B" android:pathData="M43.5,52h21v5.5h-7.7v18h-5.6v-18h-7.7z" />
-    <!-- red accent dot -->
-    <path android:fillColor="#D8352F" android:pathData="M78,78m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+    <!-- cone of light from the carriage -->
+    <path android:fillColor="#59FFD98A" android:pathData="M50,56L28,14L80,14L58,56Z" />
+    <path android:fillColor="#66FFE6B0" android:pathData="M52,56L42,18L66,18L56,56Z" />
+    <path android:fillColor="#40FFD98A" android:pathData="M54,56m-12,0a12,12 0,1 1,24 0a12,12 0,1 1,-24 0" />
+    <!-- rail -->
+    <path android:fillColor="#3A3F4E" android:pathData="M10,61h88v4h-88z" />
+    <!-- carriage -->
+    <path android:fillColor="#F4F3F6" android:pathData="M41,56H67A7,7 0,0 1,67,70H41A7,7 0,0 1,41,56Z" />
+    <path android:fillColor="#34C765" android:pathData="M48,63m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0" />
+    <path android:fillColor="#F5A524" android:pathData="M54,63m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0" />
+    <path android:fillColor="#B9B6C4" android:pathData="M60,63m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0" />
+    <!-- hammer T, lifted above the carriage -->
+    <path android:fillColor="#F1E3B5" android:pathData="M45,34h18v4h-7v14h-4v-14h-7z" />
+    <!-- keys -->
+    <path android:fillColor="#C9C6D6" android:pathData="M31.5,80m-6.5,0a6.5,6.5 0,1 1,13 0a6.5,6.5 0,1 1,-13 0" />
+    <path android:fillColor="#2B2E3A" android:pathData="M31.5,80m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path android:fillColor="#C9C6D6" android:pathData="M46.5,80m-6.5,0a6.5,6.5 0,1 1,13 0a6.5,6.5 0,1 1,-13 0" />
+    <path android:fillColor="#2B2E3A" android:pathData="M46.5,80m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path android:fillColor="#C9C6D6" android:pathData="M61.5,80m-6.5,0a6.5,6.5 0,1 1,13 0a6.5,6.5 0,1 1,-13 0" />
+    <path android:fillColor="#2B2E3A" android:pathData="M61.5,80m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path android:fillColor="#E7A09D" android:pathData="M76.5,80m-6.5,0a6.5,6.5 0,1 1,13 0a6.5,6.5 0,1 1,-13 0" />
+    <path android:fillColor="#D8352F" android:pathData="M76.5,80m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
 </vector>
