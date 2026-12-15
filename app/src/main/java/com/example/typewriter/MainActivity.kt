@@ -162,7 +162,6 @@ class MainActivity : Activity() {
                 }
             }, lp(-1, -2, 10))
         }
-        langCard.addView(tv("বাংলা · প্রভাত (Probhat) · শীঘ্রই আসছে", 13f, sub), lp(-2, -2, 12))
         langCard.addView(tv("কিবোর্ডের ভাষার বাটনে চাপলে চালু ভাষাগুলো একে একে বদলাবে।", 12f, sub), lp(-2, -2, 6))
         root.addView(langCard, lp(-1, -2, 0, 14))
 

@@ -143,6 +143,7 @@ class TypewriterIME : InputMethodService() {
         if (!::kv.isInitialized) return
         val l = Langs.byId(langId)
         kv.bangla = l.bangla
+        kv.layoutId = l.layout
         kv.langLabel = l.label
     }
 

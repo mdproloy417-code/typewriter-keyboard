@@ -45,6 +45,9 @@ class TypewriterKeyboardView(context: Context) : View(context) {
     /** Label on the language key, set by the keyboard service. */
     var langLabel = "EN"
         set(v) { field = v; rebuild() }
+    /** "latin" (QWERTY letters, used for English and phonetic) or "probhat". */
+    var layoutId = "latin"
+        set(v) { field = v; rebuild() }
     /** Hide typed text (password fields). */
     var masked = false
 
@@ -54,6 +57,7 @@ class TypewriterKeyboardView(context: Context) : View(context) {
     var interactive = true
 
     private var keys: List<Key> = emptyList()
+    private var rowCount = 4
     private val pressed = HashMap<Int, Key>()
     private var paperText = ""
 
@@ -99,14 +103,32 @@ class TypewriterKeyboardView(context: Context) : View(context) {
 
     private fun rebuild() {
         val k = ArrayList<Key>()
+        val extra = layoutId == "probhat" && !symbols
+        val br = if (extra) 4 else 3
+        rowCount = br + 1
         fun ch(row: Int, x: Float, s: String) = k.add(Key(Kind.CHAR, s, s, row, x, 1f))
+        fun letter(row: Int, x: Float, c: Char) {
+            if (layoutId == "probhat") {
+                val pr = Probhat.letters[c]
+                if (pr != null) {
+                    val v = if (shift) pr.second else pr.first
+                    k.add(Key(Kind.CHAR, display(v), v, row, x, 1f))
+                    return
+                }
+            }
+            ch(row, x, if (shift) c.uppercase() else c.toString())
+        }
 
         if (!symbols) {
-            "qwertyuiop".forEachIndexed { i, c -> ch(0, i.toFloat(), if (shift) c.uppercase() else c.toString()) }
-            "asdfghjkl".forEachIndexed { i, c -> ch(1, 0.5f + i, if (shift) c.uppercase() else c.toString()) }
+            "qwertyuiop".forEachIndexed { i, c -> letter(0, i.toFloat(), c) }
+            "asdfghjkl".forEachIndexed { i, c -> letter(1, 0.5f + i, c) }
             k.add(Key(Kind.SHIFT, "⇧", "", 2, 0.5f, 1f))
-            "zxcvbnm".forEachIndexed { i, c -> ch(2, 1.5f + i, if (shift) c.uppercase() else c.toString()) }
+            "zxcvbnm".forEachIndexed { i, c -> letter(2, 1.5f + i, c) }
             k.add(Key(Kind.DEL, "⌫", "", 2, 8.5f, 1f))
+            if (extra) Probhat.extra.forEachIndexed { i, pr ->
+                val v = if (shift) pr.second else pr.first
+                k.add(Key(Kind.CHAR, display(v), v, 3, 1.5f + i, 1f))
+            }
         } else {
             val digits = if (bangla) "০১২৩৪৫৬৭৮৯" else "0123456789"
             val order = "1234567890"
@@ -118,19 +140,27 @@ class TypewriterKeyboardView(context: Context) : View(context) {
             r3.forEachIndexed { i, s -> ch(2, 1.5f + i, s) }
             k.add(Key(Kind.DEL, "⌫", "", 2, 8.5f, 1f))
         }
-        k.add(Key(Kind.SYMBOLS, if (symbols) (if (bangla) "কখ" else "ABC") else "123", "", 3, 0.3f, 1f))
-        k.add(Key(Kind.LANG, langLabel, "", 3, 1.45f, 1f))
-        k.add(Key(Kind.EMOJI, "☺", "", 3, 2.5f, 1f))
-        k.add(Key(Kind.SPACE, "", " ", 3, 3.6f, 3.8f))
-        k.add(Key(Kind.ENTER, "↵", "", 3, 7.6f, 2.2f))
+        k.add(Key(Kind.SYMBOLS, if (symbols) (if (bangla) "কখ" else "ABC") else "123", "", br, 0.3f, 1f))
+        k.add(Key(Kind.LANG, langLabel, "", br, 1.45f, 1f))
+        k.add(Key(Kind.EMOJI, "☺", "", br, 2.5f, 1f))
+        k.add(Key(Kind.SPACE, "", " ", br, 3.6f, 3.8f))
+        k.add(Key(Kind.ENTER, "↵", "", br, 7.6f, 2.2f))
         keys = k
+        requestLayout()
         invalidate()
+    }
+
+    /** Vowel signs and marks are shown on a dotted circle, like on a printed layout. */
+    private fun display(s: String): String {
+        if (s.isEmpty()) return s
+        val t = Character.getType(s[0])
+        return if (t == Character.NON_SPACING_MARK.toInt() || t == Character.COMBINING_SPACING_MARK.toInt()) "\u25CC$s" else s
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val w = MeasureSpec.getSize(widthMeasureSpec)
         val uu = w / 10f
-        val h = (uu * (stripUnits + topPadUnits + 4 * pitchUnits + 0.25f)).toInt()
+        val h = (uu * (stripUnits + topPadUnits + rowCount * pitchUnits + 0.25f)).toInt()
         setMeasuredDimension(w, h)
     }
 
@@ -403,7 +433,7 @@ class TypewriterKeyboardView(context: Context) : View(context) {
         val pitch = pitchUnits * u
         val rowTop = keysTop()
         if (y < rowTop - 0.2f * u) return null
-        val row = ((y - rowTop) / pitch).toInt().coerceIn(0, 3)
+        val row = ((y - rowTop) / pitch).toInt().coerceIn(0, rowCount - 1)
         var best: Key? = null
         var bestDist = Float.MAX_VALUE
         val cell = RectF()
