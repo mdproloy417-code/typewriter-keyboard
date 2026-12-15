@@ -4,6 +4,11 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.os.SystemClock
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -22,7 +27,7 @@ import kotlin.math.sin
  */
 class TypewriterKeyboardView(context: Context) : View(context) {
 
-    enum class Kind { CHAR, SHIFT, DEL, SPACE, ENTER, SYMBOLS, LANG }
+    enum class Kind { CHAR, SHIFT, DEL, SPACE, ENTER, SYMBOLS, LANG, EMOJI }
 
     class Key(val kind: Kind, val label: String, val value: String, val row: Int, val x: Float, val w: Float)
 
@@ -36,6 +41,9 @@ class TypewriterKeyboardView(context: Context) : View(context) {
     var symbols = false
         set(v) { field = v; rebuild() }
     var shift = false
+        set(v) { field = v; rebuild() }
+    /** Label on the language key, set by the keyboard service. */
+    var langLabel = "EN"
         set(v) { field = v; rebuild() }
     /** Hide typed text (password fields). */
     var masked = false
@@ -69,6 +77,8 @@ class TypewriterKeyboardView(context: Context) : View(context) {
     private var strikeT = 0f
     private var strikeAnim: ValueAnimator? = null
     private var ledIndex = -1
+    private val glowTimes = HashMap<String, Long>()
+    private fun keyId(k: Key) = "${k.row}:${k.x}"
 
     private val handler = Handler(Looper.getMainLooper())
     private var repeatKey: Key? = null
@@ -108,10 +118,11 @@ class TypewriterKeyboardView(context: Context) : View(context) {
             r3.forEachIndexed { i, s -> ch(2, 1.5f + i, s) }
             k.add(Key(Kind.DEL, "⌫", "", 2, 8.5f, 1f))
         }
-        k.add(Key(Kind.SYMBOLS, if (symbols) (if (bangla) "কখ" else "ABC") else "123", "", 3, 0.4f, 1f))
-        k.add(Key(Kind.LANG, if (bangla) "বাং" else "EN", "", 3, 1.5f, 1f))
-        k.add(Key(Kind.SPACE, "", " ", 3, 2.6f, 4.6f))
-        k.add(Key(Kind.ENTER, "↵", "", 3, 7.4f, 2.2f))
+        k.add(Key(Kind.SYMBOLS, if (symbols) (if (bangla) "কখ" else "ABC") else "123", "", 3, 0.3f, 1f))
+        k.add(Key(Kind.LANG, langLabel, "", 3, 1.45f, 1f))
+        k.add(Key(Kind.EMOJI, "☺", "", 3, 2.5f, 1f))
+        k.add(Key(Kind.SPACE, "", " ", 3, 3.6f, 3.8f))
+        k.add(Key(Kind.ENTER, "↵", "", 3, 7.6f, 2.2f))
         keys = k
         invalidate()
     }
@@ -178,6 +189,11 @@ class TypewriterKeyboardView(context: Context) : View(context) {
         c.drawColor(p.bg)
         drawPaper(c, p)
         drawKeys(c, p)
+        if (p.glow != 0) {
+            val now = SystemClock.uptimeMillis()
+            glowTimes.values.removeAll { now - it > 450 }
+            if (p.glow == 1 || glowTimes.isNotEmpty()) postInvalidateOnAnimation()
+        }
     }
 
     private fun drawPaper(c: Canvas, p: KeyTheme) {
@@ -192,6 +208,8 @@ class TypewriterKeyboardView(context: Context) : View(context) {
         fill.color = p.rim
         c.drawRoundRect(rect, 0.35f * u, 0.35f * u, fill)
         fill.style = Paint.Style.FILL
+
+        if (p.glow != 0) drawBeam(c, stripH)
 
         // text
         val baseline = 0.2f * u + 0.68f * u
@@ -239,6 +257,48 @@ class TypewriterKeyboardView(context: Context) : View(context) {
         c.drawRect(rect, fill)
         rect.set(hx - 0.07f * u, hBottom - 0.26f * u, hx + 0.07f * u, hBottom - 0.21f * u)
         c.drawRect(rect, fill)
+        if (p.glow != 0) {
+            val g = glowColor()
+            val lvl = 0.5f + 0.5f * sin(strikeT * PI).toFloat()
+            fill.shader = RadialGradient(hx, hBottom - 0.24f * u, 0.4f * u, withAlpha(g, (210 * lvl).toInt()), withAlpha(g, 0), Shader.TileMode.CLAMP)
+            c.drawCircle(hx, hBottom - 0.24f * u, 0.4f * u, fill)
+            fill.shader = null
+        }
+    }
+
+    // ---- light ----
+
+    private fun withAlpha(color: Int, a: Int): Int = (color and 0x00FFFFFF) or (a.coerceIn(0, 255) shl 24)
+
+    private fun glowColor(): Int =
+        if (theme.glow == 1) Color.HSVToColor(floatArrayOf(((SystemClock.uptimeMillis() / 12) % 360).toFloat(), 0.65f, 1f))
+        else theme.glow
+
+    /** Cone of light from the carriage up onto the paper, like a small spotlight. */
+    private fun drawBeam(c: Canvas, stripH: Float) {
+        val g = glowColor()
+        val level = 0.5f + 0.5f * sin(strikeT * PI).toFloat()
+        val railY = stripH - 0.5f * u
+        val x0 = carX
+        val y0 = railY - 0.21f * u
+        val top = 0.2f * u
+        val spread = 1.7f * u
+        val clip = Path().apply {
+            addRoundRect(RectF(0.3f * u, 0.2f * u, width - 0.3f * u, stripH - 0.1f * u), 0.35f * u, 0.35f * u, Path.Direction.CW)
+        }
+        val cone = Path().apply {
+            moveTo(x0 - 0.1f * u, y0); lineTo(x0 + 0.1f * u, y0)
+            lineTo(x0 + spread, top); lineTo(x0 - spread, top); close()
+        }
+        c.save()
+        c.clipPath(clip)
+        fill.style = Paint.Style.FILL
+        fill.shader = LinearGradient(0f, y0, 0f, top, withAlpha(g, (150 * level + 40).toInt()), withAlpha(g, (18 * level + 6).toInt()), Shader.TileMode.CLAMP)
+        c.drawPath(cone, fill)
+        fill.shader = RadialGradient(x0, y0, 0.9f * u, withAlpha(g, (120 * level).toInt()), withAlpha(g, 0), Shader.TileMode.CLAMP)
+        c.drawCircle(x0, y0, 0.9f * u, fill)
+        fill.shader = null
+        c.restore()
     }
 
     private fun cellRect(k: Key, out: RectF) {
@@ -251,7 +311,20 @@ class TypewriterKeyboardView(context: Context) : View(context) {
         val pressedKeys = pressed.values
         val r = u * 0.43f
         val m = u * 0.07f
+        // typebar rods behind the keys
+        fill.style = Paint.Style.STROKE
+        fill.strokeWidth = u * 0.022f
+        fill.color = p.rim
+        fill.alpha = 90
+        var rx = 0.45f * u
+        while (rx < width - 0.3f * u) {
+            c.drawLine(rx, keysTop() - 0.35f * u, rx, keysTop() + 1.7f * u, fill)
+            rx += 0.55f * u
+        }
+        fill.alpha = 255
+        fill.style = Paint.Style.FILL
         val cell = RectF()
+        val nowMs = SystemClock.uptimeMillis()
         for (k in keys) {
             cellRect(k, cell)
             val down = pressedKeys.contains(k)
@@ -261,6 +334,19 @@ class TypewriterKeyboardView(context: Context) : View(context) {
             val right = cell.right - m
             val rr = r
 
+            // glow halo after a press
+            if (p.glow != 0) {
+                val t0 = glowTimes[keyId(k)]
+                if (t0 != null && nowMs - t0 < 450) {
+                    val f = 1f - (nowMs - t0) / 450f
+                    val g = glowColor()
+                    val hr = rr * (1.5f + 0.4f * (1f - f))
+                    fill.shader = RadialGradient(cell.centerX(), cy, hr, withAlpha(g, (200 * f).toInt()), withAlpha(g, 0), Shader.TileMode.CLAMP)
+                    c.drawCircle(cell.centerX(), cy, hr, fill)
+                    fill.shader = null
+                }
+            }
+
             // drop shadow
             fill.style = Paint.Style.FILL
             fill.color = p.drop
@@ -268,7 +354,7 @@ class TypewriterKeyboardView(context: Context) : View(context) {
             c.drawRoundRect(rect, rr, rr, fill)
 
             // edge, rim, face
-            fill.color = p.edge
+            fill.color = if (p.glow != 0) withAlpha(glowColor(), 170) else p.edge
             rect.set(left - 0.05f * u, cy - rr - 0.05f * u, right + 0.05f * u, cy + rr + 0.05f * u)
             c.drawRoundRect(rect, rr + 0.05f * u, rr + 0.05f * u, fill)
             fill.color = p.rim
@@ -353,11 +439,12 @@ class TypewriterKeyboardView(context: Context) : View(context) {
 
     private fun press(id: Int, k: Key) {
         pressed[id] = k
+        if (theme.glow != 0) glowTimes[keyId(k)] = SystemClock.uptimeMillis()
         performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         when (k.kind) {
             Kind.SHIFT -> shift = !shift
             Kind.SYMBOLS -> { symbols = !symbols; shift = false }
-            Kind.LANG -> { bangla = !bangla; symbols = false; shift = false }
+            Kind.LANG -> { symbols = false; shift = false }
             else -> {}
         }
         // key objects are rebuilt after a toggle, so keep the pressed one only for plain keys

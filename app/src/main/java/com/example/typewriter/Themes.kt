@@ -8,7 +8,10 @@ class KeyTheme(
     val bg: Int, val paper: Int, val ink: Int, val muted: Int, val face: Int, val hi: Int,
     val rim: Int, val edge: Int, val drop: Int, val accent: Int, val carriage: Int,
     val rail: Int, val ledOff: Int, val keyInk: Int
-)
+) {
+    /** Light colour for the carriage beam and key glow. 0 = none, 1 = rainbow (hue cycles). */
+    val glow: Int get() = Themes.glowOf[id] ?: 0
+}
 
 object Themes {
     private fun c(v: Long) = v.toInt()
@@ -58,7 +61,17 @@ object Themes {
         c(0xFFC9A24B), c(0xFFF0D27A), c(0xA6000000), c(0xFF9E2B2B), c(0xFFE6C772),
         c(0xFFC9A24B), c(0xFF3A3322), c(0xFFE9CF86))
 
-    val all = listOf(IVORY, MIDNIGHT, GRAPHITE, PHOSPHOR, ROYAL, ROSE, SUNSET, NEON, GOLD)
+    val RGB = KeyTheme("rgb", "RGB Pulse", 79,
+        c(0xFF0A0A10), c(0xFF12121C), c(0xFFF4F4FF), c(0xFF7C7C99), c(0xFF14141E), c(0xFF242436),
+        c(0xFF3A3A55), c(0xFF6A6A90), c(0xA6000000), c(0xFFE5484D), c(0xFFE9E8EF),
+        c(0xFF3A3A55), c(0xFF33334A), c(0xFFF4F4FF))
+
+    val all = listOf(IVORY, MIDNIGHT, GRAPHITE, PHOSPHOR, ROYAL, ROSE, SUNSET, NEON, GOLD, RGB)
+
+    val glowOf: Map<String, Int> = mapOf(
+        "phosphor" to c(0xFF4DFF88), "royal" to c(0xFF6AA8FF), "rose" to c(0xFFFFB3A7),
+        "sunset" to c(0xFFFFB36B), "neon" to c(0xFFB48CFF), "gold" to c(0xFFFFDD88), "rgb" to 1
+    )
 
     const val ALL_ID = "ALL"
 

@@ -146,6 +146,26 @@ class MainActivity : Activity() {
         setup.addView(tryField, lp(-1, -2, 12))
         root.addView(setup, lp(-1, -2, 0, 14))
 
+        // languages
+        val langCard = cardLayout()
+        langCard.addView(tv("Languages", 12f, sub, bold = true))
+        langCard.addView(tv("English  ·  always on", 15f, ink, bold = true), lp(-2, -2, 10, 0))
+        for (l in Langs.all.filter { it.id != "en" }) {
+            langCard.addView(Switch(this).apply {
+                text = l.name
+                setTextColor(ink)
+                isChecked = Langs.enabled(prefs).any { it.id == l.id }
+                setOnCheckedChangeListener { _, on ->
+                    val set = HashSet(prefs.getStringSet("langs", setOf("en", "bn")) ?: setOf("en", "bn"))
+                    if (on) set.add(l.id) else set.remove(l.id)
+                    prefs.edit().putStringSet("langs", set).apply()
+                }
+            }, lp(-1, -2, 10))
+        }
+        langCard.addView(tv("বাংলা · প্রভাত (Probhat) · শীঘ্রই আসছে", 13f, sub), lp(-2, -2, 12))
+        langCard.addView(tv("কিবোর্ডের ভাষার বাটনে চাপলে চালু ভাষাগুলো একে একে বদলাবে।", 12f, sub), lp(-2, -2, 6))
+        root.addView(langCard, lp(-1, -2, 0, 14))
+
         // themes
         root.addView(tv("Keyboard themes", 18f, ink, bold = true), lp(-2, -2, 6, 2))
         root.addView(tv("৩টা ফ্রি · বাকিগুলো প্রিমিয়াম", 13f, sub), lp(-2, -2, 0, 10))
@@ -170,7 +190,7 @@ class MainActivity : Activity() {
         val allUnlocked = (prefs.getStringSet("unlocked", emptySet()) ?: emptySet()).contains(Themes.ALL_ID)
         val bundle = cardLayout()
         bundle.addView(tv("All premium themes", 16f, ink, bold = true))
-        bundle.addView(tv("৬টা প্রিমিয়াম থিম একসাথে · ভবিষ্যতের নতুন থিমও", 13f, sub), lp(-2, -2, 2, 10))
+        bundle.addView(tv("৭টা প্রিমিয়াম থিম একসাথে, আলোর ঝলকসহ", 13f, sub), lp(-2, -2, 2, 10))
         bundle.addView(
             if (allUnlocked) tv("Unlocked ✓", 14f, ok, bold = true)
             else button("Unlock all · ৳${Config.BUNDLE_PRICE}", true) {
